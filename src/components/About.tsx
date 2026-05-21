@@ -1,98 +1,216 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, type Variants } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import { experiences, education } from '../data/user-data'
 import ToolBoxSection from './Toolbox'
 
-export default function About() {
-  const [panelSelected, setSelectedPanel] = useState(0)
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.2 })
+const sectionVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.12 } },
+}
 
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 32, filter: 'blur(6px)' },
+  visible: {
+    opacity: 1, y: 0, filter: 'blur(0px)',
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
+  },
+}
+
+function TimelineCard({
+  item,
+  index,
+  accentColor = '#818CF8',
+}: {
+  item: { date: string; company: string; companyIcon: string; role: string; details: string[] }
+  index: number
+  accentColor?: string
+}) {
   return (
-    <section id="about" className="py-5 px-4 sm:px-12 md:px-40 mt-20">
-      <motion.div
-        ref={ref}
-        initial={{ opacity: 0, y: 100 }}
-        animate={inView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.8, ease: 'easeOut' }}
-        className="work-education"
+    <motion.div variants={cardVariants} style={{ display: 'flex', gap: '20px', paddingBottom: '32px' }}>
+      {/* Left: dot + line */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+        <div
+          style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: `rgba(${accentColor === '#22D3EE' ? '34,211,238' : '99,102,241'}, 0.1)`,
+            border: `1px solid ${accentColor}30`,
+            flexShrink: 0,
+            zIndex: 1,
+          }}
+        >
+          <img
+            src={item.companyIcon}
+            alt={item.company}
+            style={{
+              width: '20px',
+              height: '20px',
+              objectFit: 'contain',
+              filter: 'invert(0.5) brightness(1.5)',
+            }}
+            onError={e => {
+              const t = e.currentTarget
+              t.style.display = 'none'
+              const parent = t.parentElement
+              if (parent) {
+                parent.style.fontSize = '1rem'
+                parent.style.fontWeight = '700'
+                parent.style.color = accentColor
+                parent.textContent = item.company[0]
+              }
+            }}
+          />
+        </div>
+        {index < 1 && (
+          <div
+            style={{
+              width: '1px',
+              flex: 1,
+              marginTop: '8px',
+              background: 'linear-gradient(to bottom, rgba(99,102,241,0.3), transparent)',
+              minHeight: '40px',
+            }}
+          />
+        )}
+      </div>
+
+      {/* Right: card content */}
+      <div
+        className="glass-card"
+        style={{
+          flex: 1,
+          borderRadius: '14px',
+          padding: '20px 24px',
+          marginBottom: '4px',
+        }}
       >
-        <div className="panel w-full h-[50px] rounded-full border-2 border-primary p-1 flex">
-          <div
-            onClick={() => setSelectedPanel(0)}
-            className={`w-1/2 h-full rounded-full flex items-center justify-center cursor-pointer transition-colors duration-300 ${
-              panelSelected === 0 ? 'bg-primary text-white' : 'bg-transparent text-primary'
-            }`}
-          >
-            <p className="text-lg font-bold">Work</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '6px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#E2E8F0' }}>{item.company}</h3>
+            <p style={{ margin: '3px 0 0', fontSize: '0.825rem', fontWeight: 500, color: accentColor }}>{item.role}</p>
           </div>
-          <div
-            onClick={() => setSelectedPanel(1)}
-            className={`w-1/2 h-full rounded-full flex items-center justify-center cursor-pointer transition-colors duration-300 ${
-              panelSelected === 1 ? 'bg-primary text-white' : 'bg-transparent text-primary'
-            }`}
+          <span
+            style={{
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: '0.68rem',
+              color: '#475569',
+              background: 'rgba(71,85,105,0.15)',
+              border: '1px solid rgba(71,85,105,0.25)',
+              borderRadius: '6px',
+              padding: '3px 10px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
           >
-            <p className="text-lg font-bold">Education</p>
-          </div>
+            {item.date}
+          </span>
         </div>
 
-        {panelSelected === 0 ? (
-          <div className="relative border-l-2 border-primary ml-6 mt-6">
-            {experiences.map((exp, index) => (
-              <div key={index} className="mb-4 ml-6 relative">
-                <span className="absolute -left-[50px] flex items-center justify-center w-12 h-12 rounded-full border-2 border-primary bg-white">
-                  {exp.companyIcon && (
-                    <img
-                      src={exp.companyIcon}
-                      alt={exp.company}
-                      width={28}
-                      height={28}
-                      className="object-contain"
-                    />
-                  )}
-                </span>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-500">{exp.date}</p>
-                  <h3 className="text-sm font-bold">{exp.company}</h3>
-                  <p className="text-sm font-semibold text-gray-700 mb-2">{exp.role}</p>
-                  <ul className="list-disc pl-5 text-sm text-gray-700 space-y-1">
-                    {exp.details.map((detail, i) => (
-                      <li key={i}>{detail}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="relative border-l-2 border-primary ml-6 mt-6">
-            {education.map((edu, index) => (
-              <div key={index} className="mb-12 ml-6 relative">
-                <span className="absolute -left-[50px] flex items-center justify-center w-12 h-12 rounded-full border-2 border-primary bg-white">
-                  {edu.companyIcon && (
-                    <img
-                      src={edu.companyIcon}
-                      alt={edu.company}
-                      width={28}
-                      height={28}
-                      className="object-contain"
-                    />
-                  )}
-                </span>
-                <div className="ml-3">
-                  <p className="text-sm font-medium text-gray-500">{edu.date}</p>
-                  <h3 className="text-sm font-bold">{edu.company}</h3>
-                  <p className="text-sm font-semibold text-gray-700 mb-2">{edu.role}</p>
-                  <ul className="list-disc pl-5 text-sm text-gray-600 space-y-1">
-                    {edu.details.map((detail, i) => (
-                      <li key={i}>{detail}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <ul style={{ margin: '12px 0 0', padding: '0 0 0 16px', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+          {item.details.map((d, i) => (
+            <li key={i} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.85rem', color: '#64748B', lineHeight: 1.55 }}>
+              <span style={{ color: accentColor, marginTop: '4px', flexShrink: 0, fontSize: '0.5rem' }}>◆</span>
+              {d}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </motion.div>
+  )
+}
+
+export default function About() {
+  const [panelSelected, setSelectedPanel] = useState(0)
+  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 })
+
+  return (
+    <section id="about" style={{ padding: '100px 24px', maxWidth: '1100px', margin: '0 auto' }}>
+      <motion.div
+        ref={ref}
+        variants={sectionVariants}
+        initial="hidden"
+        animate={inView ? 'visible' : 'hidden'}
+      >
+        {/* Section label */}
+        <motion.div variants={cardVariants} style={{ marginBottom: '12px' }}>
+          <span className="section-label">Background</span>
+        </motion.div>
+
+        {/* Section title */}
+        <motion.h2
+          variants={cardVariants}
+          style={{ fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', fontWeight: 700, margin: '0 0 40px', color: '#E2E8F0' }}
+        >
+          Where I've been
+        </motion.h2>
+
+        {/* Tab switcher */}
+        <motion.div
+          variants={cardVariants}
+          style={{
+            display: 'inline-flex',
+            background: 'rgba(13,17,23,0.8)',
+            border: '1px solid rgba(129,140,248,0.15)',
+            borderRadius: '12px',
+            padding: '4px',
+            marginBottom: '40px',
+            gap: '4px',
+          }}
+        >
+          {['Work', 'Education'].map((label, i) => (
+            <button
+              key={label}
+              onClick={() => setSelectedPanel(i)}
+              style={{
+                padding: '8px 24px',
+                borderRadius: '9px',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                border: 'none',
+                transition: 'all 0.25s ease',
+                background: panelSelected === i
+                  ? 'linear-gradient(135deg, rgba(99,102,241,0.25), rgba(34,211,238,0.12))'
+                  : 'transparent',
+                color: panelSelected === i ? '#818CF8' : '#475569',
+                boxShadow: panelSelected === i ? 'inset 0 1px 0 rgba(255,255,255,0.06)' : 'none',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </motion.div>
+
+        {/* Timeline */}
+        <motion.div
+          key={panelSelected}
+          variants={sectionVariants}
+          initial="hidden"
+          animate="visible"
+        >
+          {panelSelected === 0
+            ? experiences.map((exp, i) => (
+                <TimelineCard
+                  key={i}
+                  item={exp}
+                  index={i}
+                  accentColor={i === 0 ? '#22D3EE' : '#818CF8'}
+                />
+              ))
+            : education.map((edu, i) => (
+                <TimelineCard
+                  key={i}
+                  item={edu}
+                  index={i}
+                  accentColor={i === 0 ? '#818CF8' : '#C4B5FD'}
+                />
+              ))}
+        </motion.div>
       </motion.div>
 
       <ToolBoxSection />

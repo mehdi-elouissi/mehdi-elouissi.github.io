@@ -1,7 +1,7 @@
-export default function BrightLight() {
+export default function BrightLine() {
   return (
-    <div className="h-[6px] w-full rounded-full bg-primary flex justify-end">
-      <div className="h-[2px] w-[96%] mt-[1px] me-1 rounded-full bg-white"></div>
-    </div>
+    <div className="h-px flex-1" style={{
+      background: 'linear-gradient(to right, transparent, rgba(99,102,241,0.4), transparent)'
+    }} />
   )
 }

@@ -1,73 +1,146 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CircleArrowRight } from 'lucide-react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowUpRight } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useInView } from 'react-intersection-observer'
 import { projects, type Project } from '../data/user-data'
-import BrightLight from './BrightLine'
 
-function ProjectItem({ project, index }: { project: Project; index: number }) {
-  const isLeft = index % 2 === 0
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.2 })
+function ProjectCard({ project, delay = 0 }: { project: Project; delay?: number }) {
+  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 })
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const cx = rect.width / 2
+    const cy = rect.height / 2
+    const rx = ((y - cy) / cy) * 6
+    const ry = ((cx - x) / cx) * 6
+    e.currentTarget.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`
+  }
+
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.currentTarget.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)'
+  }
 
   return (
     <motion.div
       ref={ref}
-      key={project.id}
-      initial={{ opacity: 0, x: isLeft ? 100 : -100 }}
-      animate={inView ? { opacity: 1, x: 0 } : {}}
-      exit={{ opacity: 0, y: 20 }}
-      transition={{ duration: 0.8, ease: 'easeOut' }}
-      layout
-      className={`project flex flex-col ${
-        isLeft ? 'md:flex-row' : 'md:flex-row-reverse'
-      } gap-5 items-start mb-10`}
+      initial={{ opacity: 0, y: 36, filter: 'blur(8px)' }}
+      animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
+      transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
     >
-      {/* Thumbnail */}
       <div
-        className="thumbnail aspect-[16/9]
-        flex flex-2 rounded-[10px] overflow-hidden
-        border-2 border-primary
-        shadow-[0_0_15px_1px_rgba(50,86,230,0.5)]"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={e => {
+          handleMouseLeave(e)
+          const el = e.currentTarget as HTMLDivElement
+          el.style.borderColor = 'rgba(129,140,248,0.1)'
+          el.style.boxShadow = 'none'
+        }}
+        style={{
+          borderRadius: '18px',
+          overflow: 'hidden',
+          background: 'rgba(13,17,23,0.85)',
+          border: '1px solid rgba(129,140,248,0.1)',
+          transition: 'transform 0.18s ease, border-color 0.3s ease, box-shadow 0.3s ease',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          willChange: 'transform',
+          cursor: 'default',
+        }}
+        onMouseEnter={e => {
+          const el = e.currentTarget as HTMLDivElement
+          el.style.borderColor = 'rgba(129,140,248,0.35)'
+          el.style.boxShadow = '0 0 50px rgba(99,102,241,0.12), 0 0 100px rgba(99,102,241,0.04)'
+        }}
       >
-        <img src={project.thumbnail} alt={project.title} className="w-full h-full object-cover" />
-      </div>
-
-      {/* Data */}
-      <div className="flex-3 flex-col h-full data justify-between items-start">
-        <div className="flex-col">
-          <p className="text-xl sm:text-xl md:text-xl lg:text-3xl font-extrabold mb-3">
-            {project.title}
-          </p>
-          <p className="text-justify text-sm text-gray-600 mb-2">
-            {project.description}
-          </p>
-          <div className="technologies flex flex-wrap gap-3 mb-2">
-            {project.topTechnologies.map((tech, i) => (
-              <div key={i} className="top-technology btn-item h-[25px] text-xs cursor-default">
-                {tech}
-              </div>
-            ))}
-          </div>
-          <div className="md:hidden mb-3">
-            <hr />
+        {/* Thumbnail */}
+        <div style={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden', flexShrink: 0 }}>
+          <img
+            src={project.thumbnail}
+            alt={project.title}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }}
+            onMouseEnter={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1.04)' }}
+            onMouseLeave={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1)' }}
+          />
+          {/* Year badge */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '12px',
+              right: '12px',
+              background: 'rgba(6,8,15,0.85)',
+              border: '1px solid rgba(129,140,248,0.2)',
+              borderRadius: '6px',
+              padding: '3px 10px',
+              fontSize: '0.7rem',
+              fontFamily: "'JetBrains Mono', monospace",
+              color: '#64748B',
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            {project.year}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Link key={project.id} to={`/projects/${project.id}`}>
-            <div className="more btn-item bg-primary text-white h-[28px] flex items-center gap-2 text-base transition-transform duration-300 hover:scale-105">
-              <p>More</p>
-              <CircleArrowRight size={16} />
-            </div>
-          </Link>
 
-          {project.links.map((link, i) => (
-            <div key={i} className="btn-item h-[28px]">
-              <a href={link.url} target="_blank" rel="noopener noreferrer">
-                <img src={link.iconSrc} alt={link.alt} className="w-4 h-4" />
+        {/* Content */}
+        <div style={{ padding: '22px', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#E2E8F0', lineHeight: 1.3 }}>
+            {project.title}
+          </h3>
+
+          <p style={{ margin: 0, fontSize: '0.845rem', color: '#475569', lineHeight: 1.65, flex: 1 }}>
+            {project.description}
+          </p>
+
+          {/* Tags */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {project.topTechnologies.slice(0, 4).map((tech, i) => (
+              <span key={i} className="tech-tag">{tech}</span>
+            ))}
+          </div>
+
+          {/* Actions */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              paddingTop: '12px',
+              borderTop: '1px solid rgba(129,140,248,0.08)',
+              marginTop: 'auto',
+            }}
+          >
+            <Link to={`/projects/${project.id}`} style={{ textDecoration: 'none' }}>
+              <div
+                className="btn-solid"
+                style={{ padding: '8px 18px', fontSize: '0.8rem', borderRadius: '8px', gap: '6px' }}
+              >
+                View Project
+                <ArrowUpRight size={13} />
+              </div>
+            </Link>
+
+            {project.links.map((link, i) => (
+              <a
+                key={i}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-ghost"
+                style={{ padding: '8px 12px', borderRadius: '8px' }}
+                title={link.alt}
+              >
+                <img
+                  src={link.iconSrc}
+                  alt={link.alt}
+                  style={{ width: '15px', height: '15px', filter: link.alt === 'GitHub' ? 'invert(0.55)' : 'none' }}
+                />
               </a>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </motion.div>
@@ -77,42 +150,63 @@ function ProjectItem({ project, index }: { project: Project; index: number }) {
 export default function Projects() {
   const { ref, inView } = useInView({ triggerOnce: true, threshold: 0 })
   const [showAll, setShowAll] = useState(false)
-
-  const visibleProjects = showAll ? projects : projects.slice(0, 3)
+  const visibleProjects = showAll ? projects : projects.slice(0, 4)
 
   return (
-    <section id="projects" className="py-5 px-4 sm:px-12 md:px-40 mt-16">
+    <section id="projects" style={{ padding: '100px 24px', maxWidth: '1100px', margin: '0 auto' }}>
+      {/* Header */}
       <motion.div
         ref={ref}
-        initial={{ opacity: 0, x: -100 }}
-        animate={inView ? { opacity: 1, x: 0 } : {}}
-        transition={{ duration: 0.8, ease: 'easeOut' }}
-        className="title flex items-center mb-12"
+        initial={{ opacity: 0, y: 24 }}
+        animate={inView ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.7 }}
+        style={{ marginBottom: '56px' }}
       >
-        <p className="text-xl md:text-4xl font-extrabold whitespace-nowrap me-4">
-          Work I'm Proud Of
-        </p>
-        <BrightLight />
+        <span className="section-label" style={{ display: 'block', marginBottom: '12px' }}>Portfolio</span>
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap' }}>
+          <h2
+            style={{
+              fontSize: 'clamp(1.8rem, 4vw, 2.6rem)',
+              fontWeight: 700,
+              margin: 0,
+              color: '#E2E8F0',
+            }}
+          >
+            Work I'm proud of
+          </h2>
+          <p style={{ margin: 0, fontSize: '0.875rem', color: '#475569', maxWidth: '360px', lineHeight: 1.6 }}>
+            Selected projects — mobile apps, AI tools, and web applications built from scratch.
+          </p>
+        </div>
       </motion.div>
 
-      <div className="items">
+      {/* Grid */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+          gap: '20px',
+        }}
+      >
         <AnimatePresence>
           {visibleProjects.map((project, index) => (
-            <ProjectItem key={project.id} project={project} index={index} />
+            <ProjectCard key={project.id} project={project} delay={index * 0.06} />
           ))}
         </AnimatePresence>
       </div>
 
-      <motion.div
-        onClick={() => setShowAll(!showAll)}
-        layout
-        className="mt-4 mb-10 flex justify-center items-center rounded-full w-full h-10 cursor-pointer
-                    border-2 border-primary
-                    text-lg font-bold text-primary
-                    transition-colors duration-300 hover:bg-primary hover:text-white"
-      >
-        <p>{showAll ? 'View Less' : 'View All'}</p>
-      </motion.div>
+      {/* Toggle button */}
+      {projects.length > 4 && (
+        <motion.div layout style={{ marginTop: '40px', display: 'flex', justifyContent: 'center' }}>
+          <button
+            onClick={() => setShowAll(!showAll)}
+            className="btn-primary"
+            style={{ padding: '12px 36px', fontSize: '0.9rem' }}
+          >
+            {showAll ? 'Show Less' : `View All ${projects.length} Projects`}
+          </button>
+        </motion.div>
+      )}
     </section>
   )
 }

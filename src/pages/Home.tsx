@@ -6,7 +6,7 @@ import Contact from '../components/Contact'
 
 export default function Home() {
   return (
-    <main className="flex flex-col">
+    <main style={{ background: '#06080F', minHeight: '100vh' }}>
       <NavBar />
       <Hero />
       <About />
