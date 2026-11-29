@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
 import NavBar from '../components/NavBar'
 import { BrowserFrame, Poster } from '../components/Media'
 import { projects, type Project } from '../data/user-data'
+import { track } from '../lib/track'
 
 function Gallery({ project }: { project: Project }) {
   const [i, setI] = useState(0)
@@ -146,6 +147,7 @@ export default function ProjectDetail() {
                       key={l.url}
                       className={`btn ${n === 0 ? 'btn--ink' : 'btn--outline'}`}
                       href={l.url}
+                      onClick={() => track(l.kind === 'live' ? `visit-${l.label}` : `${l.kind}-${project.title}`)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

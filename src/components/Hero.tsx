@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import { profile } from '../data/user-data'
 import ArchitectureDiagram from './ArchitectureDiagram'
+import { track } from '../lib/track'
 
 const NAME = [profile.firstName, profile.lastName]
 const heroSurface = () => document.getElementById('top')
@@ -80,10 +81,10 @@ export default function Hero() {
               screens on top of them, and the AI features in between.
             </p>
             <div className="hero__actions">
-              <a className="btn btn--light" href={profile.resume} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn--light" href={profile.resume} target="_blank" rel="noopener noreferrer" onClick={() => track('resume-download')}>
                 Download résumé <ArrowUpRight size={16} aria-hidden="true" />
               </a>
-              <a className="btn btn--outline-light" href={`mailto:${profile.email}`}>
+              <a className="btn btn--outline-light" href={`mailto:${profile.email}`} onClick={() => track('email-click')}>
                 Email me
               </a>
             </div>

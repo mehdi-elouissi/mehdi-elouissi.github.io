@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTrans
 import { ArrowUpRight } from 'lucide-react'
 import { projects, liveLink, type Project } from '../data/user-data'
 import { BrowserFrame, Poster } from './Media'
+import { track } from '../lib/track'
 
 function Featured({ project, flip }: { project: Project; flip: boolean }) {
   const [shot, setShot] = useState(0)
@@ -86,7 +87,13 @@ function Featured({ project, flip }: { project: Project; flip: boolean }) {
                 Read the case study
               </Link>
               {live && (
-                <a className="btn btn--ghost" href={live.url} target="_blank" rel="noopener noreferrer">
+                <a
+                  className="btn btn--ghost"
+                  href={live.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track(`visit-${live.label}`)}
+                >
                   Visit {live.label} <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
               )}

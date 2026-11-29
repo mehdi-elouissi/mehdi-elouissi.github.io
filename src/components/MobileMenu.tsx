@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { profile } from '../data/user-data'
 import { useFitText, useKineticPointer } from '../lib/kinetic'
 import { usePrefersReducedMotion } from '../lib/motion'
+import { track } from '../lib/track'
 
 export interface MenuItem {
   id: string
@@ -137,17 +138,17 @@ export default function MobileMenu({
             <span className="pulse" aria-hidden="true" />
             {profile.status}
           </p>
-          <a className="drawer__mail" href={`mailto:${profile.email}`}>
+          <a className="drawer__mail" href={`mailto:${profile.email}`} onClick={() => track('email-click')}>
             {profile.email}
           </a>
           <div className="drawer__socials">
-            <a href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">
+            <a href={profile.links.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => track('linkedin')}>
               LinkedIn <ArrowUpRight size={14} aria-hidden="true" />
             </a>
-            <a href={profile.links.github} target="_blank" rel="noopener noreferrer">
+            <a href={profile.links.github} target="_blank" rel="noopener noreferrer" onClick={() => track('github')}>
               GitHub <ArrowUpRight size={14} aria-hidden="true" />
             </a>
-            <a href={profile.links.whatsapp} target="_blank" rel="noopener noreferrer">
+            <a href={profile.links.whatsapp} target="_blank" rel="noopener noreferrer" onClick={() => track('whatsapp')}>
               WhatsApp <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>

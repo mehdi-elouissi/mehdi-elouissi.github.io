@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import { profile } from '../data/user-data'
 import { scrollToId } from '../lib/scroll'
 import MobileMenu, { type MenuItem } from './MobileMenu'
+import { track } from '../lib/track'
 
 const sections = [
   { id: 'work', label: 'Work' },
@@ -101,6 +102,7 @@ export default function NavBar({ solid = false }: { solid?: boolean }) {
 
   const select = (item: MenuItem) => {
     setOpen(false)
+    if (item.href) track('resume-download')
     // Wait a frame for the scroll lock to lift before scrolling.
     if (!item.href) requestAnimationFrame(() => go(item.id))
   }
@@ -128,7 +130,13 @@ export default function NavBar({ solid = false }: { solid?: boolean }) {
             </li>
           ))}
           <li>
-            <a className="nav__resume" href={profile.resume} target="_blank" rel="noopener noreferrer">
+            <a
+              className="nav__resume"
+              href={profile.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('resume-download')}
+            >
               <span>Résumé</span>
             </a>
           </li>
