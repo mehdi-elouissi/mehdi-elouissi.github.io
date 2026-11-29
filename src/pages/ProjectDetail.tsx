@@ -1,317 +1,204 @@
-import { useParams, Link } from 'react-router-dom'
-import ImageGallery from 'react-image-gallery'
-import 'react-image-gallery/styles/image-gallery.css'
-import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarRange,
-  CodeXml,
-  Layers,
-  LayoutGrid,
-  Clock,
-  Monitor,
-} from 'lucide-react'
-import { motion } from 'framer-motion'
-import { projects } from '../data/user-data'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+import NavBar from '../components/NavBar'
+import { BrowserFrame, Poster } from '../components/Media'
+import { projects, type Project } from '../data/user-data'
 
-const infoCards = [
-  { icon: Clock, key: 'durations' as const, label: 'Duration' },
-  { icon: CodeXml, key: 'role' as const, label: 'Role' },
-  { icon: Monitor, key: 'platforms' as const, label: 'Platform' },
-  { icon: CalendarRange, key: 'year' as const, label: 'Year' },
-]
+function Gallery({ project }: { project: Project }) {
+  const [i, setI] = useState(0)
+  const count = project.screenshots.length
+  const step = useCallback((d: number) => setI(v => (v + d + count) % count), [count])
 
-export default function ProjectDetail() {
-  const { id } = useParams<{ id: string }>()
-  const project = projects[parseInt(id ?? '0')]
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea')) return
+      if (e.key === 'ArrowRight') step(1)
+      if (e.key === 'ArrowLeft') step(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [step])
 
-  if (!project) {
+  if (count === 0) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#06080F' }}>
-        <p style={{ color: '#475569' }}>Project not found.</p>
+      <div className="gallery">
+        <div className="gallery__frame gallery__plain">
+          <Poster project={project} />
+        </div>
+        <div className="gallery__controls">
+          <p>Screenshots coming soon.</p>
+        </div>
       </div>
     )
   }
 
-  const images = project.screenshots.map(img => ({ original: img, thumbnail: img }))
+  const src = project.screenshots[i]
+  const caption = project.captions?.[i] ?? `${project.title}, image ${i + 1}`
+  const image = (
+    <AnimatePresence initial={false}>
+      <motion.img
+        key={src}
+        src={src}
+        alt={caption}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.3 }}
+      />
+    </AnimatePresence>
+  )
+  const live = project.links.find(l => l.kind === 'live')
 
   return (
-    <main style={{ background: '#06080F', minHeight: '100vh', color: '#E2E8F0' }}>
-      {/* ── Nav bar ── */}
-      <nav
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 50,
-          padding: '16px 24px',
-          background: 'rgba(6,8,15,0.85)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderBottom: '1px solid rgba(129,140,248,0.08)',
-        }}
-      >
-        <div style={{ maxWidth: '1100px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Link to="/" style={{ textDecoration: 'none' }}>
-            <div
-              className="btn-ghost"
-              style={{ padding: '8px 16px', fontSize: '0.825rem', gap: '8px', display: 'inline-flex', alignItems: 'center' }}
-            >
-              <ArrowLeft size={14} />
-              Back to Home
-            </div>
-          </Link>
-          <span className="text-gradient" style={{ fontWeight: 700, fontSize: '1rem' }}>M.</span>
-        </div>
-      </nav>
+    <div className="gallery">
+      {project.kind === 'web' ? (
+        <BrowserFrame url={live?.label}>{image}</BrowserFrame>
+      ) : (
+        <div className="gallery__frame gallery__plain">{image}</div>
+      )}
 
-      <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '60px 24px 100px' }}>
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {/* Title block */}
-          <div style={{ marginBottom: '40px' }}>
-            <span className="section-label" style={{ display: 'block', marginBottom: '12px' }}>
-              Case Study · {project.year}
-            </span>
-            <h1
-              className="text-gradient-warm"
-              style={{ fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 700, margin: '0 0 16px', lineHeight: 1.1 }}
-            >
-              {project.title}
-            </h1>
-            <p style={{ fontSize: '1.05rem', color: '#64748B', maxWidth: '680px', lineHeight: 1.7, margin: 0 }}>
-              {project.description}
-            </p>
+      <div className="gallery__controls">
+        <p aria-live="polite">
+          {i + 1} of {count}, {caption}
+        </p>
+        {count > 1 && (
+          <div className="gallery__arrows">
+            <button className="icon-btn" onClick={() => step(-1)} aria-label="Previous image">
+              <ArrowLeft size={18} />
+            </button>
+            <button className="icon-btn" onClick={() => step(1)} aria-label="Next image">
+              <ArrowRight size={18} />
+            </button>
           </div>
+        )}
+      </div>
 
-          {/* GitHub link */}
-          {project.links[0] && (
-            <div style={{ marginBottom: '48px' }}>
-              <a
-                href={project.links[0].url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary"
-                style={{ display: 'inline-flex', gap: '8px' }}
-              >
-                <img
-                  src={project.links[0].iconSrc}
-                  alt={project.links[0].alt}
-                  style={{ width: '16px', height: '16px', filter: 'invert(0.55)' }}
-                />
-                View on GitHub
-              </a>
-              {project.links[1] && (
-                <a
-                  href={project.links[1].url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-ghost"
-                  style={{ display: 'inline-flex', gap: '8px', marginLeft: '10px' }}
-                >
-                  <img
-                    src={project.links[1].iconSrc}
-                    alt={project.links[1].alt}
-                    style={{ width: '16px', height: '16px', filter: 'invert(0.55)' }}
-                  />
-                  Live Demo
-                </a>
+      {count > 1 && (
+        <div className="thumbs" role="group" aria-label="All images">
+          {project.screenshots.map((s, n) => (
+            <button
+              key={s}
+              className="thumb"
+              aria-pressed={n === i}
+              aria-label={project.captions?.[n] ?? `Image ${n + 1}`}
+              onClick={() => setI(n)}
+            >
+              <img src={s} alt="" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function ProjectDetail() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const index = projects.findIndex(p => p.id === Number(id))
+  const project = projects[index]
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
+
+  if (!project) {
+    return (
+      <div className="not-found">
+        <h1 className="display" style={{ fontSize: 'var(--fs-2xl)' }}>This project doesn’t exist.</h1>
+        <Link className="btn btn--ink" to="/">
+          Back to the homepage
+        </Link>
+      </div>
+    )
+  }
+
+  const next = projects[(index + 1) % projects.length]
+  const meta = [
+    ['Role', project.role],
+    ['Year', project.year],
+    ['Timeline', project.durations],
+    ['Platform', project.platforms.join(', ')],
+    ...(project.company ? [['Client', project.company]] : []),
+    ...(project.status ? [['Status', project.status]] : []),
+  ]
+
+  return (
+    <>
+      <NavBar solid />
+      <main className="detail">
+        <div className="wrap">
+          <button className="back" onClick={() => navigate('/', { state: { scrollTo: 'work' } })}>
+            <ArrowLeft size={16} aria-hidden="true" /> All projects
+          </button>
+
+          <h1 className="detail__title">{project.title}</h1>
+
+          <div className="detail__intro">
+            <div>
+              <p className="detail__desc">{project.description}</p>
+              {project.links.length > 0 && (
+                <div className="detail__links">
+                  {project.links.map((l, n) => (
+                    <a
+                      key={l.url}
+                      className={`btn ${n === 0 ? 'btn--ink' : 'btn--outline'}`}
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {l.kind === 'live' ? `Visit ${l.label}` : l.kind === 'store' ? 'Get it on Google Play' : 'Source on GitHub'}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
               )}
             </div>
-          )}
-
-          {/* Info cards */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-              gap: '12px',
-              marginBottom: '56px',
-            }}
-          >
-            {infoCards.map(({ icon: Icon, key, label }) => {
-              const val = Array.isArray(project[key]) ? (project[key] as string[]).join(', ') : project[key] as string
-              return (
-                <div
-                  key={key}
-                  style={{
-                    borderRadius: '14px',
-                    padding: '18px 20px',
-                    background: 'rgba(13,17,23,0.85)',
-                    border: '1px solid rgba(129,140,248,0.1)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '12px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Icon size={15} style={{ color: '#6366F1' }} />
-                    <span style={{ fontSize: '0.72rem', fontFamily: "'JetBrains Mono', monospace", color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                      {label}
-                    </span>
-                  </div>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94A3B8' }}>{val}</span>
+            <dl className="meta">
+              {meta.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
                 </div>
-              )
-            })}
+              ))}
+            </dl>
           </div>
 
-          {/* Gallery */}
-          {images.length > 1 && (
-            <div style={{ marginBottom: '60px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px' }}>
-                <span style={{ fontWeight: 700, fontSize: '1.2rem', color: '#E2E8F0' }}>Screenshots</span>
-                <div style={{ flex: 1, height: '1px', background: 'linear-gradient(to right, rgba(99,102,241,0.3), transparent)' }} />
-              </div>
-              <div
-                style={{
-                  borderRadius: '18px',
-                  overflow: 'hidden',
-                  border: '1px solid rgba(129,140,248,0.1)',
-                  background: 'rgba(13,17,23,0.8)',
-                  padding: '24px',
-                }}
-              >
-                <div style={{ maxWidth: '860px', margin: '0 auto' }}>
-                  <ImageGallery
-                    items={images}
-                    showThumbnails={true}
-                    showPlayButton={false}
-                    showFullscreenButton={true}
-                    showNav={true}
-                    renderRightNav={(onClick, disabled) => (
-                      <button
-                        onClick={onClick}
-                        disabled={disabled}
-                        style={{
-                          position: 'absolute', top: '50%', right: '-16px', transform: 'translateY(-50%)',
-                          zIndex: 999, width: '38px', height: '38px', borderRadius: '50%',
-                          background: 'rgba(13,17,23,0.95)', border: '1px solid rgba(129,140,248,0.3)',
-                          cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', color: '#818CF8', opacity: disabled ? 0.4 : 1,
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <ArrowRight size={16} />
-                      </button>
-                    )}
-                    renderLeftNav={(onClick, disabled) => (
-                      <button
-                        onClick={onClick}
-                        disabled={disabled}
-                        style={{
-                          position: 'absolute', top: '50%', left: '-16px', transform: 'translateY(-50%)',
-                          zIndex: 999, width: '38px', height: '38px', borderRadius: '50%',
-                          background: 'rgba(13,17,23,0.95)', border: '1px solid rgba(129,140,248,0.3)',
-                          cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', color: '#818CF8', opacity: disabled ? 0.4 : 1,
-                          transition: 'all 0.2s ease',
-                        }}
-                      >
-                        <ArrowLeft size={16} />
-                      </button>
-                    )}
-                  />
-                </div>
-              </div>
-            </div>
-          )}
+          <Gallery key={project.id} project={project} />
 
-          {/* Details grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-              gap: '20px',
-            }}
-          >
-            {/* About */}
-            <div
-              style={{
-                borderRadius: '18px',
-                padding: '28px',
-                background: 'rgba(13,17,23,0.85)',
-                border: '1px solid rgba(129,140,248,0.1)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                <CodeXml size={18} style={{ color: '#6366F1' }} />
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0' }}>About the project</span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.875rem', color: '#64748B', lineHeight: 1.75 }}>{project.about}</p>
+          <div className="detail__body">
+            <div>
+              <h2 className="detail__h2">About the project</h2>
+              <p className="detail__about">{project.about}</p>
             </div>
-
-            {/* Key features */}
-            <div
-              style={{
-                borderRadius: '18px',
-                padding: '28px',
-                background: 'rgba(13,17,23,0.85)',
-                border: '1px solid rgba(129,140,248,0.1)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                <LayoutGrid size={18} style={{ color: '#6366F1' }} />
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0' }}>Key Features</span>
-              </div>
-              <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {project.keyFeatures.map((f, i) => (
-                  <li key={i} style={{ display: 'flex', gap: '10px', alignItems: 'center', fontSize: '0.875rem', color: '#64748B' }}>
-                    <span style={{ color: '#6366F1', fontSize: '0.45rem', flexShrink: 0 }}>◆</span>
-                    {f}
-                  </li>
+            <div>
+              <h2 className="detail__h2">What it does</h2>
+              <ul className="features">
+                {project.keyFeatures.map(f => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+              <h2 className="detail__h2">Built with</h2>
+              <ul className="stack">
+                {project.topTechnologies.map(t => (
+                  <li key={t}>{t}</li>
                 ))}
               </ul>
             </div>
-
-            {/* Technologies */}
-            <div
-              style={{
-                borderRadius: '18px',
-                padding: '28px',
-                background: 'rgba(13,17,23,0.85)',
-                border: '1px solid rgba(129,140,248,0.1)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                <Layers size={18} style={{ color: '#6366F1' }} />
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#E2E8F0' }}>Technologies</span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                {project.topTechnologies.map((tech, i) => (
-                  <span key={i} className="tech-tag">{tech}</span>
-                ))}
-              </div>
-            </div>
-
-            {/* CTA card */}
-            <div
-              style={{
-                borderRadius: '18px',
-                padding: '28px',
-                background: 'linear-gradient(135deg, rgba(99,102,241,0.15), rgba(34,211,238,0.06))',
-                border: '1px solid rgba(129,140,248,0.25)',
-              }}
-            >
-              <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: '1rem', color: '#E2E8F0' }}>
-                Interested in this project?
-              </p>
-              <p style={{ margin: '0 0 20px', fontSize: '0.875rem', color: '#64748B', lineHeight: 1.6 }}>
-                Let's talk about how I can build something similar for you.
-              </p>
-              <a
-                href="mailto:elmehdimokhtarelouissi@gmail.com"
-                className="btn-solid"
-                style={{ display: 'inline-flex', fontSize: '0.825rem', padding: '9px 20px' }}
-              >
-                Get in touch
-              </a>
-            </div>
           </div>
-        </motion.div>
-      </div>
-    </main>
+        </div>
+
+        <Link className="next" to={`/projects/${next.id}`}>
+          <div className="wrap">
+            <p className="next__label">Next project</p>
+            <p className="next__title">
+              {next.title} <ArrowRight aria-hidden="true" />
+            </p>
+          </div>
+        </Link>
+      </main>
+    </>
   )
 }

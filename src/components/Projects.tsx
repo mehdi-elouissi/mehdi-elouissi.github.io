@@ -1,212 +1,176 @@
-import { useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { usePrefersReducedMotion } from '../lib/motion'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { projects, type Project } from '../data/user-data'
+import { projects, liveLink, type Project } from '../data/user-data'
+import { BrowserFrame, Poster } from './Media'
 
-function ProjectCard({ project, delay = 0 }: { project: Project; delay?: number }) {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.1 })
+function Featured({ project, flip }: { project: Project; flip: boolean }) {
+  const [shot, setShot] = useState(0)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const reduce = usePrefersReducedMotion()
+  const live = liveLink(project)
+  const p = project.palette!
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const cx = rect.width / 2
-    const cy = rect.height / 2
-    const rx = ((y - cy) / cy) * 6
-    const ry = ((cx - x) / cx) * 6
-    e.currentTarget.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`
-  }
+  // The frame tilts back as it enters and lies flat by the time it reaches the middle of the screen.
+  const { scrollYProgress } = useScroll({ target: stageRef, offset: ['start end', 'center center'] })
+  const rotateX = useTransform(scrollYProgress, [0, 1], [24, 0])
+  const scale = useTransform(scrollYProgress, [0, 1], [0.86, 1])
+  const y = useTransform(scrollYProgress, [0, 1], [80, 0])
 
-  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.currentTarget.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)'
-  }
+  const vars = {
+    '--f-bg': p.bg,
+    '--f-fg': p.fg,
+    '--f-muted': p.muted,
+    '--f-accent': p.accent,
+    '--f-line': p.line,
+  } as CSSProperties
 
   return (
-    <motion.div
-      ref={ref}
-      initial={{ opacity: 0, y: 36, filter: 'blur(8px)' }}
-      animate={inView ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
-      transition={{ duration: 0.75, delay, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
-    >
-      <div
-        onMouseMove={handleMouseMove}
-        onMouseLeave={e => {
-          handleMouseLeave(e)
-          const el = e.currentTarget as HTMLDivElement
-          el.style.borderColor = 'rgba(129,140,248,0.1)'
-          el.style.boxShadow = 'none'
-        }}
-        style={{
-          borderRadius: '18px',
-          overflow: 'hidden',
-          background: 'rgba(13,17,23,0.85)',
-          border: '1px solid rgba(129,140,248,0.1)',
-          transition: 'transform 0.18s ease, border-color 0.3s ease, box-shadow 0.3s ease',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          willChange: 'transform',
-          cursor: 'default',
-        }}
-        onMouseEnter={e => {
-          const el = e.currentTarget as HTMLDivElement
-          el.style.borderColor = 'rgba(129,140,248,0.35)'
-          el.style.boxShadow = '0 0 50px rgba(99,102,241,0.12), 0 0 100px rgba(99,102,241,0.04)'
-        }}
-      >
-        {/* Thumbnail */}
-        <div style={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden', flexShrink: 0 }}>
-          <img
-            src={project.thumbnail}
-            alt={project.title}
-            style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }}
-            onMouseEnter={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1.04)' }}
-            onMouseLeave={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1)' }}
-          />
-          {/* Year badge */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '12px',
-              right: '12px',
-              background: 'rgba(6,8,15,0.85)',
-              border: '1px solid rgba(129,140,248,0.2)',
-              borderRadius: '6px',
-              padding: '3px 10px',
-              fontSize: '0.7rem',
-              fontFamily: "'JetBrains Mono', monospace",
-              color: '#64748B',
-              backdropFilter: 'blur(8px)',
-            }}
-          >
-            {project.year}
-          </div>
+    <article className={`feature ${flip ? 'feature--flip' : ''}`} style={vars} aria-labelledby={`feature-${project.id}`}>
+      <div className="wrap">
+        <div className="feature__top">
+          <h3 id={`feature-${project.id}`} className="feature__title">{project.title}</h3>
+          <p className="feature__tagline">{project.tagline}</p>
         </div>
 
-        {/* Content */}
-        <div style={{ padding: '22px', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#E2E8F0', lineHeight: 1.3 }}>
-            {project.title}
-          </h3>
-
-          <p style={{ margin: 0, fontSize: '0.845rem', color: '#475569', lineHeight: 1.65, flex: 1 }}>
-            {project.description}
-          </p>
-
-          {/* Tags */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-            {project.topTechnologies.slice(0, 4).map((tech, i) => (
-              <span key={i} className="tech-tag">{tech}</span>
-            ))}
+        <div className="feature__grid">
+          <div className="feature__stage" ref={stageRef}>
+            <motion.div style={reduce ? undefined : { rotateX, scale, y, transformOrigin: '50% 100%' }}>
+              <BrowserFrame url={live?.label}>
+                <AnimatePresence initial={false}>
+                  <motion.img
+                    key={project.screenshots[shot]}
+                    src={project.screenshots[shot]}
+                    alt={project.captions?.[shot] ?? `${project.title} screenshot`}
+                    loading="lazy"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35 }}
+                  />
+                </AnimatePresence>
+              </BrowserFrame>
+            </motion.div>
+            <div className="thumbs" role="group" aria-label={`${project.title} screenshots`}>
+              {project.screenshots.map((src, i) => (
+                <button
+                  key={src}
+                  className="thumb"
+                  aria-pressed={i === shot}
+                  aria-label={project.captions?.[i] ?? `Screenshot ${i + 1}`}
+                  onClick={() => setShot(i)}
+                >
+                  <img src={src} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
+            <p className="shot-caption" aria-live="polite">{project.captions?.[shot]}</p>
           </div>
 
-          {/* Actions */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              paddingTop: '12px',
-              borderTop: '1px solid rgba(129,140,248,0.08)',
-              marginTop: 'auto',
-            }}
-          >
-            <Link to={`/projects/${project.id}`} style={{ textDecoration: 'none' }}>
-              <div
-                className="btn-solid"
-                style={{ padding: '8px 18px', fontSize: '0.8rem', borderRadius: '8px', gap: '6px' }}
-              >
-                View Project
-                <ArrowUpRight size={13} />
-              </div>
-            </Link>
-
-            {project.links.map((link, i) => (
-              <a
-                key={i}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-ghost"
-                style={{ padding: '8px 12px', borderRadius: '8px' }}
-                title={link.alt}
-              >
-                <img
-                  src={link.iconSrc}
-                  alt={link.alt}
-                  style={{ width: '15px', height: '15px', filter: link.alt === 'GitHub' ? 'invert(0.55)' : 'none' }}
-                />
-              </a>
-            ))}
+          <div>
+            <p className="feature__desc">{project.description}</p>
+            {project.highlights && (
+              <ul className="feature__points">
+                {project.highlights.map(h => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
+            <p className="feature__stack">
+              Built for <b>{project.company}</b> with {project.topTechnologies.join(', ')}.
+            </p>
+            <div className="feature__actions">
+              <Link className="btn btn--accent" to={`/projects/${project.id}`}>
+                Read the case study
+              </Link>
+              {live && (
+                <a className="btn btn--ghost" href={live.url} target="_blank" rel="noopener noreferrer">
+                  Visit {live.label} <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </motion.div>
+    </article>
+  )
+}
+
+function ProjectIndex({ items }: { items: Project[] }) {
+  const [hovered, setHovered] = useState<Project | null>(null)
+  const reduce = usePrefersReducedMotion()
+  const x = useMotionValue(0)
+  const y = useMotionValue(0)
+  const sx = useSpring(x, { stiffness: 300, damping: 30 })
+  const sy = useSpring(y, { stiffness: 300, damping: 30 })
+
+  return (
+    <div
+      className="index"
+      onPointerMove={e => {
+        x.set(e.clientX + 24)
+        y.set(e.clientY - 110)
+      }}
+    >
+      <div className="wrap">
+        <h3 className="index__title">More projects</h3>
+        <ul className="index__list">
+          {items.map(p => (
+            <li key={p.id}>
+              <Link
+                className="row"
+                to={`/projects/${p.id}`}
+                onPointerEnter={e => {
+                  if (e.pointerType === 'mouse') setHovered(p)
+                }}
+                onPointerLeave={() => setHovered(null)}
+              >
+                <span className="row__year">{p.year}</span>
+                <span className="row__title">{p.title}</span>
+                <span className="row__desc">{p.tagline}</span>
+                <span className="row__status">{p.status ?? p.topTechnologies.slice(0, 2).join(', ')}</span>
+                <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <AnimatePresence>
+        {hovered && (
+          <motion.div
+            key="peek"
+            className="peek"
+            aria-hidden="true"
+            style={{ x: reduce ? x : sx, y: reduce ? y : sy }}
+            initial={{ opacity: 0, scale: 0.85, rotate: -4 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            transition={{ duration: 0.25 }}
+          >
+            {hovered.thumbnail ? <img src={hovered.thumbnail} alt="" /> : <Poster project={hovered} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
 export default function Projects() {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0 })
-  const [showAll, setShowAll] = useState(false)
-  const visibleProjects = showAll ? projects : projects.slice(0, 4)
+  const featured = projects.filter(p => p.featured)
+  const others = projects.filter(p => !p.featured)
 
   return (
-    <section id="projects" style={{ padding: '100px 24px', maxWidth: '1100px', margin: '0 auto' }}>
-      {/* Header */}
-      <motion.div
-        ref={ref}
-        initial={{ opacity: 0, y: 24 }}
-        animate={inView ? { opacity: 1, y: 0 } : {}}
-        transition={{ duration: 0.7 }}
-        style={{ marginBottom: '56px' }}
-      >
-        <span className="section-label" style={{ display: 'block', marginBottom: '12px' }}>Portfolio</span>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap' }}>
-          <h2
-            style={{
-              fontSize: 'clamp(1.8rem, 4vw, 2.6rem)',
-              fontWeight: 700,
-              margin: 0,
-              color: '#E2E8F0',
-            }}
-          >
-            Work I'm proud of
-          </h2>
-          <p style={{ margin: 0, fontSize: '0.875rem', color: '#475569', maxWidth: '360px', lineHeight: 1.6 }}>
-            Selected projects — mobile apps, AI tools, and web applications built from scratch.
-          </p>
-        </div>
-      </motion.div>
-
-      {/* Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-          gap: '20px',
-        }}
-      >
-        <AnimatePresence>
-          {visibleProjects.map((project, index) => (
-            <ProjectCard key={project.id} project={project} delay={index * 0.06} />
-          ))}
-        </AnimatePresence>
+    <section id="work" className="work" aria-labelledby="work-title">
+      <div className="wrap">
+        <h2 id="work-title" className="section-title">Selected work</h2>
       </div>
-
-      {/* Toggle button */}
-      {projects.length > 4 && (
-        <motion.div layout style={{ marginTop: '40px', display: 'flex', justifyContent: 'center' }}>
-          <button
-            onClick={() => setShowAll(!showAll)}
-            className="btn-primary"
-            style={{ padding: '12px 36px', fontSize: '0.9rem' }}
-          >
-            {showAll ? 'Show Less' : `View All ${projects.length} Projects`}
-          </button>
-        </motion.div>
-      )}
+      {featured.map((p, i) => (
+        <Featured key={p.id} project={p} flip={i % 2 === 1} />
+      ))}
+      <ProjectIndex items={others} />
     </section>
   )
 }
