@@ -26,13 +26,13 @@ export interface TimelineItem {
 
 export const experiences: TimelineItem[] = [
   {
-    date: 'Feb 2026 – Oct 2026',
+    date: 'Feb 2026 – Nov 2026',
     company: 'EVIAS',
     place: 'Remote, pre-launch startup',
     role: 'Full-stack developer',
     details: [
-      'Built Core (core.evias.io) with Spring Boot, Angular and FastAPI: real-time multi-agent chat over WebSocket/STOMP, multi-role authentication, online payments and AI services.',
-      'Built BVE (app.evias.io) with NestJS, React and FastAPI: AI image and video generation, speech synthesis and recognition, role and file management.',
+      'Built Core with Spring Boot, Angular and FastAPI: real-time multi-agent chat over WebSocket/STOMP, multi-role authentication, online payments and AI services.',
+      'Built BVE  with NestJS, React and FastAPI: AI image and video generation, speech synthesis and recognition, role and file management.',
       'Set up the team’s Jira/Scrum workflow and onboarded a new developer.',
     ],
   },
@@ -209,32 +209,7 @@ export const projects: Project[] = [
     featured: true,
     palette: { bg: '#0B100F', fg: '#E6EFEB', muted: '#8A9A94', accent: '#5CC8AE', line: 'rgba(230,239,235,0.14)' },
   },
-  {
-    id: 3,
-    title: 'Renty',
-    tagline: 'Peer-to-peer tool rental on a microservices backend',
-    description:
-      'A tool rental platform where people lend drills, plumbing gear and other equipment. The backend is split into independent Spring Boot services behind a gateway.',
-    about:
-      'Renty connects people who own tools with people who need them for a day or two. The backend is a microservices architecture: Spring Cloud Gateway in front, independent services that each own a PostgreSQL database, centralized authentication with Keycloak (OAuth2/OIDC), and asynchronous communication through Kafka events. Everything runs together with Docker Compose.',
-    topTechnologies: ['Spring Boot', 'Spring Cloud Gateway', 'Keycloak', 'Kafka', 'PostgreSQL', 'Docker'],
-    links: [],
-    durations: 'In progress',
-    role: 'Backend developer',
-    platforms: ['API', 'Mobile'],
-    year: '2026',
-    keyFeatures: [
-      'API gateway',
-      'Database per service',
-      'OAuth2 / OIDC with Keycloak',
-      'Kafka events',
-      'Docker Compose orchestration',
-      'Tool listings & bookings',
-    ],
-    screenshots: [],
-    kind: 'mobile',
-    status: 'In progress',
-  },
+
   {
     id: 2,
     title: 'PharmaBot',
@@ -290,6 +265,50 @@ export const projects: Project[] = [
     ],
     kind: 'mobile',
     status: 'On Google Play',
+  },
+  {
+    id: 8,
+    title: 'Nowline',
+    tagline: 'A calm planner for habits, days and sleep',
+    description:
+      'Habits and streaks, a top three for the day, a live day plan, sleep, runs, goals and books. Native iOS and Android apps on one secure backend.',
+    about:
+      'Nowline started as a single-file HTML planner I used every day, and grew into a full product built end to end. Two native apps, SwiftUI on iOS and Jetpack Compose on Android, share a Spring Boot API with PostgreSQL. Sign-in goes through Keycloak with PKCE, plus Google and Apple. Runs can be imported from Strava, and Nowline Premium is sold through Stripe and RevenueCat. Daily check-ins work offline: writes are queued on the device and replayed once the server is reachable. Reminders are written by the server, and accounts are deleted after a 15-day grace period.',
+    topTechnologies: ['SwiftUI', 'Jetpack Compose', 'Spring Boot', 'Keycloak', 'PostgreSQL', 'RevenueCat', 'Docker'],
+    links: [],
+    durations: '—',
+    role: 'Full-stack & mobile developer',
+    platforms: ['iOS', 'iPadOS', 'Android'],
+    year: '2026',
+    keyFeatures: [
+      'Habits & streaks',
+      'Live day plan',
+      'Sleep & runs',
+      'Goals with steps',
+      'Strava import',
+      'Offline first',
+      'Keycloak (PKCE, Google, Apple)',
+      'Subscriptions with Stripe & RevenueCat',
+      'Server-written reminders',
+      'Light & dark mode',
+    ],
+    thumbnail: '/images/nowline/01-hero.png',
+    screenshots: [
+      '/images/nowline/01-hero.png',
+      '/images/nowline/02-two-native-apps.png',
+      '/images/nowline/03-features.png',
+      '/images/nowline/04-ipad.png',
+      '/images/nowline/05-architecture.png',
+    ],
+    captions: [
+      'Native iOS and Android apps on one backend',
+      'Two native apps: SwiftUI and Jetpack Compose',
+      'A live day plan, forgiving streaks and goals in small steps',
+      'iPad layouts',
+      'Under the hood: architecture and the Premium paywall',
+    ],
+    kind: 'mobile',
+    status: 'Coming to the stores',
   },
   {
     id: 7,
